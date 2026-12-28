@@ -1,24 +1,34 @@
-"""One Polite Rule for the Office Microwave.
+#!/usr/bin/env python3
+"""Write the make.fun entry for "One Polite Rule for the Office Microwave".
 
-Writes exactly one line to /output/entry.txt. Deterministic: the same
-bytes on every run, no randomness, no network, no input.
+Writes ENTRY_TEXT to /output/entry.txt. If /output cannot be created or
+written (e.g. on a local machine), falls back to output/entry.txt next to
+this script, regardless of the current working directory.
 """
 
-import os
+from pathlib import Path
 
-LINE = (
-    "Please cover your soup: last Tuesday's tomato still freckles the "
-    "ceiling in 14 places, and we have lovingly named the biggest one "
-    "Gerald."
-)
+# The exact entry, character for character (137 chars, ASCII). It is written
+# with no trailing newline, so the file holds exactly these characters.
+ENTRY_TEXT = "Please cover your soup: last Tuesday's tomato still freckles the ceiling in 14 places, and we have lovingly named the biggest one Gerald."
+
+PRIMARY = Path("/output/entry.txt")
+FALLBACK = Path(__file__).resolve().parent / "output" / "entry.txt"
+
+
+def write_entry(path: Path) -> None:
+    assert 1 <= len(ENTRY_TEXT) <= 160 and ENTRY_TEXT.strip(), "entry fails gate"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(ENTRY_TEXT, encoding="utf-8")
 
 
 def main() -> None:
-    # Gate audit: one line, 1-160 characters, no trailing line end.
-    assert "\n" not in LINE and 1 <= len(LINE) <= 160
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as fh:
-        fh.write(LINE)
+    try:
+        write_entry(PRIMARY)
+        print(f"wrote {PRIMARY}")
+    except OSError:
+        write_entry(FALLBACK)
+        print(f"wrote {FALLBACK}")
 
 
 if __name__ == "__main__":
